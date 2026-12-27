@@ -25,3 +25,7 @@ backend/uploads/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Dokumen referensi lokal yang tidak disertakan dalam push
+/DOCKER_GUIDE.md
+/PRD Profesional 25 Halaman — Forum Review Topik (MVP v0.1).pdf
