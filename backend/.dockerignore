@@ -1,0 +1,22 @@
+# Rahasia & konfigurasi lokal (jangan pernah masuk build context/image)
+.env
+.env.*
+
+# Virtual environment & cache Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Berkas pengujian (tidak diperlukan runtime)
+tests/
+
+# Upload runtime: jangan bake file upload pengguna ke image.
+# Pengecualian: seed gambar tetap disertakan lewat aturan negasi di bawah
+# (dibutuhkan bila tidak memakai bind mount; dengan bind mount tetap aman).
+uploads/*
+!uploads/seed/
+!uploads/seed/**
+
+# Lain-lain
+*.log

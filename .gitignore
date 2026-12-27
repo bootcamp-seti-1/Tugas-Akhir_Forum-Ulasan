@@ -1,0 +1,27 @@
+# Rahasia / konfigurasi lokal
+backend/.env
+frontend/.env
+.env
+
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Upload runtime: abaikan file baru, tetapi tetap sertakan gambar seed
+backend/uploads/*
+!backend/uploads/.gitkeep
+!backend/uploads/seed/
+!backend/uploads/seed/**
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,8 @@
+# Fulas – Forum Ulasan — dependensi backend (Python 3.11+)
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+pydantic>=2.8,<3.0
+PyMySQL>=1.1,<2.0
+cryptography>=42
+python-dotenv>=1.0,<2.0
+python-multipart>=0.0.9

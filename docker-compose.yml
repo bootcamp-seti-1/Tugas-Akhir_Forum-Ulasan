@@ -1,0 +1,87 @@
+# docker-compose.yml — Fulas – Forum Ulasan
+# Referensi: jalankan dari root proyek:  docker compose up -d --build
+# Rahasia diambil dari file .env di root proyek (jangan di-commit).
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: fulas-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD di .env root}
+      MYSQL_DATABASE: forum_review_topik
+      MYSQL_USER: forum_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD di .env root}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      # Opsional untuk alat DB di host. Sengaja 3307 agar tidak bentrok dengan
+      # MySQL lokal WSL yang memakai 3306. Backend tetap memakai db:3306.
+      - "127.0.0.1:3307:3306"
+    volumes:
+      # Data MySQL persisten (tidak terhapus oleh `docker compose down`)
+      - db_data:/var/lib/mysql
+      # Dijalankan otomatis HANYA saat volume data masih kosong (inisialisasi pertama)
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      # Opsional (demo): aktifkan baris ini untuk memuat 7 kategori + 144 topik dummy
+      # - ./db/dummy_threads.sql:/docker-entrypoint-initdb.d/03-dummy-threads.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fulas-backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      # Override eksplisit: di dalam jaringan Compose, MySQL beralamat di service `db`,
+      # bukan 127.0.0.1 seperti pada backend/.env lokal.
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USER: forum_app
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD di .env root}
+      DB_NAME: forum_review_topik
+      UPLOAD_DIR: /app/uploads
+      CORS_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,http://localhost:8080,http://127.0.0.1:8080"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Bind mount: berkas seed (uploads/seed/*.webp) tetap terlihat dan file upload
+      # runtime tersimpan di host. Lihat catatan volume bernama di bawah.
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # URL dari sudut pandang BROWSER di host (bukan http://backend:8000)
+        VITE_API_URL: "http://localhost:8000"
+    container_name: fulas-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db_data:
